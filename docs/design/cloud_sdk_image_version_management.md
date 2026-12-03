@@ -50,8 +50,11 @@ tag is deleted. `setup.py` states that the pinning policy does not cover this im
 | C. Pinned tag, mirrored into a Verily-owned public Artifact Registry | The tag cannot disappear. Reproducible. Bumps are tested first. | Needs a registry owner, a push path and egress cost. |
 | D. Thin image that dsub builds | Full control of `python3` and `gcloud`. | Most maintenance. |
 | E. Rolling tag plus a scheduled canary | Early warning. Small change. | It detects a break but does not stop it. |
+| F. Pinned tag, mirrored into GitHub Container Registry (`ghcr.io`) | The dsub repo owns the image. No GCP project or grant. | A VM with no external IP cannot pull from `ghcr.io`. |
 
-A fails goal 1. B fails goal 2. D costs more than the problem needs. E alone fails goal 1.
+A fails goal 1. B fails goal 2. D costs more than the problem needs. E alone fails goal 1. F fails
+for `--use-private-address`, which most dsub users in Workbench run on `google-batch`. A VM
+without an external IP reaches only Google-hosted registries.
 
 ## Decision
 
