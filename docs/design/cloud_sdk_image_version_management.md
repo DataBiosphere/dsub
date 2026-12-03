@@ -60,11 +60,12 @@ without an external IP reaches only Google-hosted registries.
 
 Option C, with the canary from E.
 
-1. **Mirror.** Copy one pinned `cloud-sdk` tag, by digest, to a repo in a Verily-owned public
-   Artifact Registry (`crane copy`, so the digest does not change). The repo never deletes tags.
-   A public repo is readable without authentication. The repo uses immutable tags and has no
-   cleanup policy. The host must be `pkg.dev` or `gcr.io`. A VM without an external IP reaches
-   registries only through Private Google Access, and that covers Google-hosted registries.
+1. **Mirror.** Publish one pinned `cloud-sdk` tag to the public Artifact Registry repo
+   `us-west2-docker.pkg.dev/shared-pub-buckets-94mvrf/user-apps-artifacts`, as the image
+   `app-cloud-sdk-mirror`. The existing user-apps CD pipeline builds and pushes it. A rebuild gives
+   a new digest, so dsub pins the pushed digest, not the upstream digest. A public repo is readable
+   without authentication. The host must be `pkg.dev` or `gcr.io`. A VM without an external IP
+   reaches registries only through Private Google Access, and that covers Google-hosted registries.
 2. **Default.** `DEFAULT_CLOUD_SDK_IMAGE` points to the mirror as `<tag>@sha256:<digest>`. The
    digest binds the default to one image, even if a tag is re-pushed. A bump updates the tag and
    the digest together. `DSUB_CLOUD_SDK_IMAGE` stays as the override. This work adds the first
@@ -94,14 +95,20 @@ The exact test subset is open (see below).
 - **VPC-SC.** Customers with a perimeter must allow the `pkg.dev` host.
 - **Mirror outage.** If the mirror is down, jobs fail to pull. `DSUB_CLOUD_SDK_IMAGE` is the
   workaround, and `docs/troubleshooting.md` should say so.
-- **Tag removal.** An Artifact Registry cleanup policy or a project deletion can still remove
-  tags. The repo has no cleanup policy, a named owner and deletion protection. The bump job
-  checks the repo's cleanup policy list.
+- **Image removal.** The repo does not use immutable tags and has no deletion protection. On
+  2026-12-02, `gcloud artifacts repositories describe` showed no cleanup policy. A pull by digest
+  ignores the tag, so a moved or deleted tag does not matter. What breaks the pin is the removal
+  of the image version itself: a cleanup policy added later, a manual delete, or deletion of the
+  project. Nothing in the repo settings prevents these. Mitigations: the owner (`user-apps-dev`)
+  confirms that the repo gets no cleanup policy, the bump job checks the repo's cleanup policy
+  list, and `DSUB_CLOUD_SDK_IMAGE` is the workaround if the image is gone. The repo is also
+  planned to be the home of all Workbench app images, so it is unlikely to be retired.
 - **Stale pin.** A pin that is never bumped carries known CVEs. The cadence covers this.
 
 ## Open items
 
-- Which registry project hosts the mirror, who owns it, and which service account pushes to it.
+- Written confirmation from the repo owner that the repo is public, has no cleanup policy, and
+  who may push to it.
 - Who owns the bump and the canary, and who gets the alert.
 - Which tests are the gating set, and which project, network and service account run them.
 - Image path: `cloud-sdk` (dsub today) or `google-cloud-cli` (named in the upstream README).
