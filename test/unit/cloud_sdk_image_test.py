@@ -91,6 +91,9 @@ def _split_image(image):
 def _head(url, headers):
   """Issues a HEAD request, returning the response for error statuses too.
 
+  Artifact Registry answers HTTP 405 to a HEAD request for a manifest, so a 405
+  is retried as a GET.
+
   Args:
     url: The URL to request.
     headers: A dict of request headers.
@@ -99,11 +102,14 @@ def _head(url, headers):
     Either an http.client.HTTPResponse or a urllib.error.HTTPError; both expose
     'code' and 'headers'.
   """
-  request = urllib.request.Request(url, headers=headers, method='HEAD')
-  try:
-    return urllib.request.urlopen(request, timeout=_TIMEOUT_SECONDS)
-  except urllib.error.HTTPError as e:
-    return e
+  for method in ('HEAD', 'GET'):
+    request = urllib.request.Request(url, headers=headers, method=method)
+    try:
+      return urllib.request.urlopen(request, timeout=_TIMEOUT_SECONDS)
+    except urllib.error.HTTPError as e:
+      if e.code != 405:
+        return e
+  return e
 
 
 def _parse_bearer_challenge(header):
