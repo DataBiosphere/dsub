@@ -815,6 +815,8 @@ class GoogleBatchJobProvider(google_utils.GoogleJobProviderBase):
                 ),
             ],
             options=container_options,
+            # Only the user command is blocked. The other steps need GCS.
+            block_external_network=bool(job_resources.block_external_network),
         )
     )
 
