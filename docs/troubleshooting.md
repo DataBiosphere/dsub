@@ -351,6 +351,23 @@ Each `dsub` task produces log files whose destination is determined by the `--lo
 See [Logging](https://github.com/DataBiosphere/dsub/blob/main/docs/logging.md)
 for more information.
 
+## Cloud SDK image
+
+The `google-batch` provider runs its helper steps (script decode, file localization and
+delocalization, log upload) in a Cloud SDK container image. By default this is a Verily-hosted mirror
+of a numbered `cloud-sdk` release, pinned by digest. It lives in Artifact Registry, so VMs started
+with `--use-private-address` can pull it.
+
+If jobs fail before your script starts, for example with a pull error or exit code 127, set
+`DSUB_CLOUD_SDK_IMAGE` to a known-good image before you run `dsub`:
+
+```
+export DSUB_CLOUD_SDK_IMAGE=gcr.io/google.com/cloudsdktool/cloud-sdk:594.0.0-slim
+```
+
+The image must be reachable from the VM. A VM without an external IP can pull only from
+Google-hosted registries such as `gcr.io` and `pkg.dev`.
+
 ## SSH to the VM
 
 With the `google-v2` and `google-cls-v2` providers, there is no SSH server

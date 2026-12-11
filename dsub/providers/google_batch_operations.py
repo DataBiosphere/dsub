@@ -211,7 +211,12 @@ def build_task_group(
 
 
 def build_container(
-    image_uri: str, entrypoint: str, volumes: List[str], commands: List[str], options: Optional[str]
+    image_uri: str,
+    entrypoint: str,
+    volumes: List[str],
+    commands: List[str],
+    options: Optional[str],
+    block_external_network: bool = False,
 ) -> batch_v1.types.task.Runnable.Container:
   container = batch_v1.types.task.Runnable.Container()
   container.image_uri = image_uri
@@ -219,6 +224,7 @@ def build_container(
   container.commands = commands
   container.volumes = volumes
   container.options = options
+  container.block_external_network = block_external_network
   return container
 
 
@@ -231,6 +237,7 @@ def build_runnable(
     volumes: List[str],
     commands: List[str],
     options: Optional[str],
+    block_external_network: bool = False,
 ) -> batch_v1.types.task.Runnable:
   """Build a Runnable object for a Batch request.
 
@@ -244,11 +251,20 @@ def build_runnable(
     volumes (List[str]): List of volume mounts (host_path:container_path)
     commands (List[str]): Command arguments to pass to the entrypoint
     options (str): Container options such as "--gpus all"
+    block_external_network (bool): Block the container's access to the external
+      network. Containers can still talk to each other.
 
   Returns:
     An object representing a Runnable
   """
-  container = build_container(image_uri, entrypoint, volumes, commands, options)
+  container = build_container(
+      image_uri,
+      entrypoint,
+      volumes,
+      commands,
+      options,
+      block_external_network,
+  )
   runnable = batch_v1.Runnable()
   runnable.container = container
   runnable.background = run_in_background
