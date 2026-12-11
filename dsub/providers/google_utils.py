@@ -83,8 +83,7 @@ def make_runtime_dirs_command(script_dir: str, tmp_dir: str,
 #    https://github.com/DataBiosphere/dsub/issues/346.
 # The mirror is in Artifact Registry, so a VM with no external IP can pull it
 # (--use-private-address). The digest binds the default to one image. To bump,
-# update the tag and the digest together. See
-# docs/design/cloud_sdk_image_version_management.md.
+# update the tag and the digest together.
 #
 # DSUB_CLOUD_SDK_IMAGE overrides the default, for example if the mirror is not
 # reachable:
