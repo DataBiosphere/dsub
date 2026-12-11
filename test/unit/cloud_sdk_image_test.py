@@ -88,11 +88,11 @@ def _split_image(image):
   return registry, remainder, 'latest'
 
 
-def _head(url, headers):
-  """Issues a HEAD request, returning the response for error statuses too.
+def _get_manifest(url, headers):
+  """Issues a GET request, returning the response for error statuses too.
 
-  Artifact Registry answers HTTP 405 to a HEAD request for a manifest, so a 405
-  is retried as a GET.
+  This uses GET rather than HEAD, because Artifact Registry answers HTTP 405 to
+  a HEAD request for a manifest.
 
   Args:
     url: The URL to request.
@@ -102,14 +102,12 @@ def _head(url, headers):
     Either an http.client.HTTPResponse or a urllib.error.HTTPError; both expose
     'code' and 'headers'.
   """
-  for method in ('HEAD', 'GET'):
-    request = urllib.request.Request(url, headers=headers, method=method)
-    try:
-      return urllib.request.urlopen(request, timeout=_TIMEOUT_SECONDS)
-    except urllib.error.HTTPError as e:
-      if e.code != 405:
-        return e
-  return e
+  request = urllib.request.Request(url, headers=headers)
+  try:
+    with urllib.request.urlopen(request, timeout=_TIMEOUT_SECONDS) as response:
+      return response
+  except urllib.error.HTTPError as e:
+    return e
 
 
 def _parse_bearer_challenge(header):
@@ -193,10 +191,10 @@ class CloudSdkImageTest(unittest.TestCase):
                                                  reference)
     headers = {'Accept': _ACCEPT_MANIFEST_TYPES}
 
-    # _head() returns HTTP error statuses rather than raising, so a URLError
-    # from it always means the registry itself was unreachable.
+    # _get_manifest() returns HTTP error statuses rather than raising, so a
+    # URLError from it always means the registry itself was unreachable.
     try:
-      response = _head(url, headers)
+      response = _get_manifest(url, headers)
     except urllib.error.URLError as e:
       self.skipTest('Could not reach {}: {}'.format(registry, e))
 
@@ -233,7 +231,7 @@ class CloudSdkImageTest(unittest.TestCase):
 
       headers['Authorization'] = 'Bearer {}'.format(token)
       try:
-        response = _head(url, headers)
+        response = _get_manifest(url, headers)
       except urllib.error.URLError as e:
         self.skipTest('Could not reach {}: {}'.format(registry, e))
 
