@@ -18,8 +18,9 @@ import unittest
 from dsub.lib import job_model
 from dsub.providers import google_batch
 
-# Index of the user-command runnable in the Batch job.
-_USER_COMMAND = 3
+# The user-command runnable is the only one that runs this image. The other
+# runnables run in the Cloud SDK image.
+_USER_IMAGE = 'gcr.io/test/image:latest'
 
 
 def _create_batch_request(**resource_args):
@@ -47,7 +48,7 @@ def _create_batch_request(**resource_args):
                                           'google-cloud-storage'))
   task_descriptor = job_model.TaskDescriptor({}, task_params, task_resources)
   job_resources = job_model.Resources(
-      image='gcr.io/test/image:latest', **resource_args)
+      image=_USER_IMAGE, **resource_args)
   job_descriptor = job_model.JobDescriptor(job_metadata, job_params,
                                            job_resources, [task_descriptor])
 
@@ -60,14 +61,27 @@ def _runnables(request):
   return request.job.task_groups[0].task_spec.runnables
 
 
+def _user_container(request):
+  """Returns the container of the user-command runnable."""
+  containers = [
+      r.container for r in _runnables(request)
+      if r.container.image_uri == _USER_IMAGE
+  ]
+  assert len(containers) == 1, containers
+  return containers[0]
+
+
 class BlockExternalNetworkTest(unittest.TestCase):
 
   def test_only_the_user_command_is_blocked(self):
     runnables = _runnables(_create_batch_request(block_external_network=True))
 
-    blocked = [r.container.block_external_network for r in runnables]
-    expected = [i == _USER_COMMAND for i in range(len(runnables))]
-    self.assertEqual(expected, blocked)
+    blocked_images = [
+        r.container.image_uri
+        for r in runnables
+        if r.container.block_external_network
+    ]
+    self.assertEqual([_USER_IMAGE], blocked_images)
 
   def test_nothing_is_blocked_by_default(self):
     runnables = _runnables(_create_batch_request())
@@ -77,7 +91,7 @@ class BlockExternalNetworkTest(unittest.TestCase):
   def test_flag_keeps_the_gpu_option(self):
     request = _create_batch_request(
         block_external_network=True, accelerator_type='nvidia-tesla-a100')
-    container = _runnables(request)[_USER_COMMAND].container
+    container = _user_container(request)
 
     self.assertTrue(container.block_external_network)
     self.assertEqual('--gpus all', container.options)
