@@ -344,6 +344,8 @@ The following `dsub` parameters are specific to the `google-batch` providers:
     - `--block-external-network`:
       - If set to true, prevents the container for the user's script/command
         from accessing the external network. (default: False)
+        Supported by `google-cls-v2` and `google-batch`. Only the user's container
+        is blocked, the localization and logging steps can still reach Cloud Storage.
 
 - Per-task compute resources
     - `--boot-disk-size`:
